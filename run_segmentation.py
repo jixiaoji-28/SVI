@@ -6,7 +6,7 @@ from tqdm import tqdm
 
 import torch
 import torch.nn.functional as F
-from transformers import SegformerFeatureExtractor, SegformerForSemanticSegmentation
+from transformers import SegformerImageProcessor, SegformerForSemanticSegmentation
 
 
 # 1. 路径设置
@@ -24,7 +24,7 @@ OUT_POINT_FILTERED = os.path.join(OUT_DIR, "segmentation_point_level_filtered.cs
 
 # 2. 测试模式
 
-TEST_MODE = True
+TEST_MODE = False
 TEST_N = 100
 
 # 确认 100 张没问题后，改成：
@@ -36,7 +36,7 @@ MODEL_NAME = "nvidia/segformer-b0-finetuned-ade-512-512"
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print("Using device:", device)
 
-processor = SegformerFeatureExtractor.from_pretrained(MODEL_NAME)
+processor = SegformerImageProcessor.from_pretrained(MODEL_NAME)
 model = SegformerForSemanticSegmentation.from_pretrained(MODEL_NAME)
 model.to(device)
 model.eval()
@@ -46,35 +46,74 @@ id2label = model.config.id2label
 
 # 4. ADE20K 类别重分类=
 
-CATEGORY_KEYWORDS = {
-    "road": ["road", "street"],
-    "sidewalk": ["sidewalk", "path", "walkway"],
-    "building": ["building", "house", "skyscraper"],
-    "wall": ["wall"],
-    "fence": ["fence"],
-    "sky": ["sky"],
-    "vegetation": ["tree", "grass", "plant", "field", "flower"],
-    "terrain": ["earth", "ground", "land"],
-    "person": ["person", "people"],
-    "vehicle": ["car", "bus", "truck", "van", "minibike", "bicycle", "motorbike"],
-    "traffic_object": ["signboard", "traffic light", "streetlight", "pole"],
+CATEGORY_RULES = {
+    "road": {
+        "include": ["road"],
+        "exclude": ["streetlight"]
+    },
+    "sidewalk": {
+        "include": ["sidewalk", "path"],
+        "exclude": []
+    },
+    "building": {
+        "include": ["building", "house", "skyscraper"],
+        "exclude": []
+    },
+    "wall": {
+        "include": ["wall"],
+        "exclude": []
+    },
+    "fence": {
+        "include": ["fence"],
+        "exclude": []
+    },
+    "sky": {
+        "include": ["sky"],
+        "exclude": ["skyscraper"]
+    },
+    "vegetation": {
+        "include": ["tree", "grass", "plant", "field", "flower"],
+        "exclude": ["streetlight"]
+    },
+    "terrain": {
+        "include": ["earth", "ground", "land"],
+        "exclude": ["island"]
+    },
+    "person": {
+        "include": ["person"],
+        "exclude": []
+    },
+    "vehicle": {
+        "include": ["car", "bus", "truck", "van", "minibike", "bicycle"],
+        "exclude": []
+    },
+    "traffic_object": {
+        "include": ["signboard", "streetlight", "pole", "traffic light"],
+        "exclude": []
+    },
 }
 
 
-def get_ids_by_keywords(keywords):
+def get_ids_by_rules(rule):
     matched_ids = []
+    include_words = rule["include"]
+    exclude_words = rule["exclude"]
+
     for class_id, label in id2label.items():
-        label_lower = label.lower()
-        for kw in keywords:
-            if kw in label_lower:
-                matched_ids.append(class_id)
-                break
+        name = label.lower()
+
+        include_match = any(kw == name or kw in name for kw in include_words)
+        exclude_match = any(ex in name for ex in exclude_words)
+
+        if include_match and not exclude_match:
+            matched_ids.append(class_id)
+
     return matched_ids
 
 
 CATEGORY_IDS = {
-    cat: get_ids_by_keywords(keywords)
-    for cat, keywords in CATEGORY_KEYWORDS.items()
+    cat: get_ids_by_rules(rule)
+    for cat, rule in CATEGORY_RULES.items()
 }
 
 print("\nMatched ADE20K classes:")
