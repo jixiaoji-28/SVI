@@ -27,10 +27,10 @@ if API_KEY is None:
     raise ValueError("没有找到 GOOGLE_MAPS_API_KEY。请检查你的 .env 文件。")
 
 # CSV 路径
-INPUT_CSV = r"D:\JIA\Freshman\fsl-选题\2604-Spatial Justice\Data_0417\Data Seoul\seoul_points_with_views.csv"
+INPUT_CSV = r"D:\JIA\Freshman\fsl-选题\2604-SpatialJustice\Data_0417\Data Seoul\current_points_with_4views.csv"
 
 # 输出图片文件夹
-OUTPUT_DIR = r"D:\JIA\Freshman\fsl-选题\2604-Spatial Justice\Data_0417\Data Seoul\SVI_Seoul"
+OUTPUT_DIR = r"D:\JIA\Freshman\fsl-选题\2604-SpatialJustice\Data_0417\Data Seoul\SVI_Seoul"
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
