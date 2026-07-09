@@ -1,11 +1,11 @@
 import pandas as pd
 
-# 1. 路径设置
+# 1. Path settings
 INPUT_CSV = r"D:\JIA\Freshman\fsl-选题\2604-SpatialJustice\Data_0417\Data Seoul\current_points_with_views.csv"
 
 OUT_CSV = r"D:\JIA\Freshman\fsl-选题\2604-SpatialJustice\Data_0417\Data Seoul\current_points_with_4views.csv"
 
-# 2. 读取原始数据
+# 2. Read the original point data
 df = pd.read_csv(INPUT_CSV)
 
 required_cols = ["pointid", "microseg_id", "lon", "lat", "base_bearing"]
@@ -14,14 +14,14 @@ for col in required_cols:
     if col not in df.columns:
         raise ValueError(f"缺少必要列：{col}")
 
-# 为了和后面的下载脚本统一，创建 point_id 字段
+# Create a unified point_id field for later scripts
 df["point_id"] = df["pointid"]
 
 print("原始点位数：", len(df))
 print("独立 point_id 数：", df["point_id"].nunique())
 print("独立 microseg_id 数：", df["microseg_id"].nunique())
 
-# 检查 point_id 是否唯一
+# Check whether point_id is duplicated
 duplicated_points = df["point_id"].duplicated().sum()
 
 if duplicated_points > 0:
@@ -30,7 +30,7 @@ if duplicated_points > 0:
 else:
     print("\npoint_id 检查通过。")
 
-# 3. 展开四个方向，同时保留全部原始属性
+# 3. 展Expand each point into four directional view
 rows = []
 
 for _, row in df.iterrows():
@@ -48,7 +48,7 @@ for _, row in df.iterrows():
         new_row["view"] = view_name
         new_row["heading"] = int(round(float(heading))) % 360
 
-        # 生成唯一 image_id，避免同一个 point_id 四张图覆盖
+        # Create a unique image_id to avoid overwriting images from the same point
         new_row["image_id"] = f"{row['point_id']}_{view_name}"
 
         rows.append(new_row)
@@ -69,7 +69,7 @@ if "fclass" in df_views.columns:
 print("\n输出字段：")
 print(df_views.columns.tolist())
 
-# 4. 保存结果
+# 4. save
 df_views.to_csv(OUT_CSV, index=False, encoding="utf-8-sig")
 
 print("\n保存完成：")
